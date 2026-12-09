@@ -37,7 +37,7 @@ class ZvgPortalClient:
         self.pdf_dir = self.cache_dir / "pdfs"
         self.pdf_dir.mkdir(parents=True, exist_ok=True)
         self.min_request_interval = min_request_interval
-        self.timeout = timeout
+        self.timeout = httpx.Timeout(connect=10.0, read=25.0, write=10.0, pool=10.0)
         self._last_request_ts = 0.0
         self._rate_lock = asyncio.Lock()
         self._courts_cache: Optional[dict[str, list[dict[str, str]]]] = None
@@ -82,12 +82,19 @@ class ZvgPortalClient:
             resp.raise_for_status()
             return resp
 
+    @staticmethod
+    def _decode_html(raw: bytes) -> str:
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return raw.decode("cp1252", errors="replace")
+
     async def get_courts(self, force_refresh: bool = False) -> dict[str, list[dict[str, str]]]:
         """Fetch and cache the official court lists per Bundesland."""
         if self._courts_cache is not None and not force_refresh:
             return self._courts_cache
         resp = await self._get(f"{BASE_URL}?button=Termine+suchen")
-        html = resp.content.decode("utf-8", errors="replace")
+        html = self._decode_html(resp.content)
         self._courts_cache = parse_courts_from_search_page(html)
         return self._courts_cache
 
@@ -141,7 +148,7 @@ class ZvgPortalClient:
                 form_data.append(("obj_arr[]", str(o)))
 
         resp = await self._post(f"{BASE_URL}?button=Suchen&all=1", data=form_data)
-        html = resp.content.decode("utf-8", errors="replace")
+        html = self._decode_html(resp.content)
         return parse_search_results(html, land)
 
     async def get_detail(self, zvg_id: str, land_abk: str) -> Optional[ZvgDetail]:
@@ -149,7 +156,7 @@ class ZvgPortalClient:
         land = land_abk.lower().strip()
         url = f"{BASE_URL}?button=showZvg&zvg_id={zvg_id}&land_abk={land}"
         resp = await self._get(url)
-        html = resp.content.decode("utf-8", errors="replace")
+        html = self._decode_html(resp.content)
         return parse_detail_page(html, zvg_id=str(zvg_id), land_abk=land)
 
     def get_pdf_cache_path(self, land_abk: str, zvg_id: str, file_id: str) -> Path:

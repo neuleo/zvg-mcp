@@ -7,6 +7,7 @@ and SQLite cron diffing for automated monitoring via MCPHub / Hermes.
 """
 
 import argparse
+import asyncio
 import base64
 import json
 import logging
@@ -291,7 +292,7 @@ async def zvg_read_document(
     category: Optional[str] = None,
     start_page: int = 1,
     end_page: Optional[int] = None,
-    max_pages: int = 20,
+    max_pages: int = 10,
     keywords: Optional[list[str]] = None,
     use_ocr: bool = True,
 ) -> str:
@@ -331,7 +332,8 @@ async def zvg_read_document(
         chosen_name = matches[0].filename
 
     pdf_path = await client.download_attachment(land_abk=land_abk, zvg_id=zvg_id, file_id=chosen_file_id)
-    extracted = extract_pdf_text(
+    extracted = await asyncio.to_thread(
+        extract_pdf_text,
         pdf_path=pdf_path,
         start_page=start_page,
         end_page=end_page,
@@ -384,19 +386,19 @@ async def zvg_get_images(
     if render_pages and render_file_id:
         target_att = next((a for a in detail.attachments if a.file_id == str(render_file_id)), None)
         pdf_path = await client.download_attachment(land, zvg_id, str(render_file_id))
-        collected.extend(
-            render_pdf_pages_to_jpegs(
-                pdf_path=pdf_path,
-                output_dir=out_dir,
-                land_abk=land,
-                zvg_id=str(zvg_id),
-                source_file_id=str(render_file_id),
-                source_filename=target_att.filename if target_att else f"{render_file_id}.pdf",
-                source_category=target_att.category if target_att else "other",
-                pages=render_pages,
-                base_url=base_url,
-            )
+        rendered = await asyncio.to_thread(
+            render_pdf_pages_to_jpegs,
+            pdf_path=pdf_path,
+            output_dir=out_dir,
+            land_abk=land,
+            zvg_id=str(zvg_id),
+            source_file_id=str(render_file_id),
+            source_filename=target_att.filename if target_att else f"{render_file_id}.pdf",
+            source_category=target_att.category if target_att else "other",
+            pages=render_pages,
+            base_url=base_url,
         )
+        collected.extend(rendered)
     else:
         if file_ids:
             wanted_ids = {str(fid) for fid in file_ids}
@@ -411,7 +413,8 @@ async def zvg_get_images(
             if len(collected) >= max_images:
                 break
             pdf_path = await client.download_attachment(land, zvg_id, att.file_id)
-            imgs = extract_images_from_pdf(
+            imgs = await asyncio.to_thread(
+                extract_images_from_pdf,
                 pdf_path=pdf_path,
                 output_dir=out_dir,
                 land_abk=land,
@@ -582,10 +585,12 @@ def main() -> None:
         else:
             # Allow Docker bridge / MCPHub hostnames (e.g. zvg-mcp:8086 or LAN IP)
             ts = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+        stateless = os.environ.get("ZVG_STATELESS_HTTP", "").strip().lower() in ("1", "true", "yes")
         app.run(
             transport=args.transport,
             host=args.host,
             port=args.port,
+            stateless_http=stateless,
             transport_security=ts,
         )
 

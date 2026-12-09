@@ -370,13 +370,14 @@ def parse_detail_page(html: str, zvg_id: str, land_abk: str) -> Optional[ZvgDeta
         return None
 
     amtsgericht = ""
-    # Amtsgericht appears in breadcrumb/header above table
+    # Amtsgericht appears in <div id="micronavi"> above <div id="inhalt">
+    micronavi = soup.find("div", id="micronavi")
     inhalt = soup.find("div", id="inhalt") or soup
-    m_ag = re.search(r"Amtsgericht:\s*([^<\n]+)", clean_text(inhalt.get_text(" ")))
+    search_text = clean_text((micronavi.get_text(" ") if micronavi else "") + " " + inhalt.get_text(" "))
+    m_ag = re.search(r"Amtsgericht:\s*([^<\n]+)", search_text)
     if m_ag:
-        # Cut off navigation items if concatenated
         ag_raw = m_ag.group(1)
-        for stop in ("Termine suchen", "Übersicht", "Hinweise"):
+        for stop in ("Termine suchen", "Übersicht", "Hinweise", "00", "01", "02", "03", "04", "05", "06", "07", "08", "09"):
             if stop in ag_raw:
                 ag_raw = ag_raw.split(stop)[0]
         amtsgericht = clean_text(ag_raw)

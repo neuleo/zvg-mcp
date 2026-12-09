@@ -50,7 +50,7 @@ def _is_text_unreadable(text: str, min_chars: int = 40) -> bool:
     return (readable_alnum / total) < 0.35
 
 
-def _ocr_page(page: fitz.Page, dpi: int = 200, lang: str = "deu") -> tuple[str, Optional[str]]:
+def _ocr_page(page: fitz.Page, dpi: int = 150, lang: str = "deu") -> tuple[str, Optional[str]]:
     """Render a PDF page to an image and run Tesseract OCR. Returns (text, warning)."""
     if not is_tesseract_available():
         return "", "OCR nicht verfügbar (tesseract binary nicht installiert)"
@@ -73,10 +73,10 @@ def extract_pdf_text(
     pdf_path: Path,
     start_page: int = 1,
     end_page: Optional[int] = None,
-    max_pages: int = 20,
+    max_pages: int = 10,
     use_ocr: bool = True,
     ocr_min_chars: int = 40,
-    max_ocr_pages: int = 25,
+    max_ocr_pages: int = 10,
     keywords: Optional[list[str]] = None,
 ) -> dict:
     """
@@ -149,10 +149,12 @@ def extract_pdf_text(
             else:
                 chunks.append(f"--- Seite {page_num}{tag} ---\n{raw_text}")
 
+        next_start = (e_idx + 2) if (e_idx + 1) < total_pages else None
         return {
             "total_pages": total_pages,
             "start_page": s_idx + 1,
             "end_page": e_idx + 1,
+            "next_start_page": next_start,
             "pages_read": pages_read,
             "ocr_pages": ocr_pages,
             "warnings": warnings,
