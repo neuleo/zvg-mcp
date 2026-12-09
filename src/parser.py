@@ -7,9 +7,19 @@ from urllib.parse import parse_qs, urlparse
 
 from bs4 import BeautifulSoup
 
+from .constants import BUNDESLAENDER
 from .models import ZvgAttachment, ZvgDetail, ZvgSummary
 
 BASE_URL = "https://www.zvg-portal.de/index.php"
+SEARCH_FORM_URL = f"{BASE_URL}?button=Termine+suchen"
+
+
+def make_browser_lookup_hint(land_abk: str, aktenzeichen: str) -> str:
+    state_name = BUNDESLAENDER.get(land_abk.lower(), land_abk)
+    return (
+        f"Direktlinks (?button=showZvg) zeigen im Browser ohne internen zvg-portal.de-Referer 'error'. "
+        f"Im Browser stattdessen {SEARCH_FORM_URL} öffnen, Bundesland '{state_name}' und Aktenzeichen '{aktenzeichen}' eingeben."
+    )
 
 GERMAN_MONTHS = {
     "januar": 1,
@@ -282,6 +292,8 @@ def _parse_result_block(rows: list, default_land: str) -> Optional[ZvgSummary]:
         aufgehoben=aufgehoben,
         aufgehoben_text=aufgehoben_text,
         detail_url=detail_url,
+        portal_search_url=SEARCH_FORM_URL,
+        browser_lookup_hint=make_browser_lookup_hint(land_abk, aktenzeichen),
         bekanntmachung=bekanntmachung,
     )
 
@@ -481,5 +493,7 @@ def parse_detail_page(html: str, zvg_id: str, land_abk: str) -> Optional[ZvgDeta
         gericht_url=gericht_url,
         maps_url=maps_url,
         detail_url=f"{BASE_URL}?button=showZvg&zvg_id={zvg_id}&land_abk={land_abk}",
+        portal_search_url=SEARCH_FORM_URL,
+        browser_lookup_hint=make_browser_lookup_hint(land_abk, aktenzeichen),
         attachments=attachments,
     )

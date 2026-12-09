@@ -207,6 +207,9 @@ async def zvg_search(
     """
     Durchsucht zvg-portal.de nach aktuellen Zwangsversteigerungen mit optionaler
     lokaler PLZ-Umkreissuche und Verkehrswert-Filterung.
+    WICHTIG für Links an den Nutzer: Rohe detail_url (?button=showZvg) zeigen im
+    Browser ohne internen Portal-Referer 'error' – immer portal_search_url +
+    Bundesland + Aktenzeichen (browser_lookup_hint) mitgeben.
 
     Argumente:
     - states: Bundesland-Kürzel, z. B. ['nw', 'rp'] oder ['all']. Optional, wenn center_plz gesetzt ist.
@@ -263,6 +266,9 @@ async def zvg_get_details(zvg_id: str, land_abk: str) -> str:
     """
     Ruft die vollständigen Objektdaten und alle Anhänge (Gutachten, Exposé,
     Amtliche Bekanntmachung, Fotos) zu einem Verfahren ab.
+    WICHTIG: detail_url (?button=showZvg) lässt sich im Browser nicht direkt öffnen
+    (ohne internen Portal-Referer antwortet zvg-portal.de mit 'error'); für Nutzer
+    immer portal_search_url + Bundesland + Aktenzeichen (browser_lookup_hint) nennen.
 
     Argumente:
     - zvg_id: ID aus den Suchergebnissen (z. B. '14395').

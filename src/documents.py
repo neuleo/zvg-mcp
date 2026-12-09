@@ -26,6 +26,30 @@ def is_tesseract_available() -> bool:
     return pytesseract is not None and shutil.which("tesseract") is not None
 
 
+def _is_text_unreadable(text: str, min_chars: int = 40) -> bool:
+    """Detect empty scans OR broken font encodings (e.g. Unicode Private-Use-Area glyphs)."""
+    stripped = (text or "").strip()
+    if len(stripped) < min_chars:
+        return True
+    non_ws = [ch for ch in stripped if not ch.isspace()]
+    if not non_ws:
+        return True
+    total = len(non_ws)
+    garbled = sum(
+        1
+        for ch in non_ws
+        if (0xE000 <= ord(ch) <= 0xF8FF) or ch == "\ufffd" or (ord(ch) < 32)
+    )
+    if garbled / total > 0.10:
+        return True
+    readable_alnum = sum(
+        1
+        for ch in non_ws
+        if ("a" <= ch.lower() <= "z") or ("0" <= ch <= "9") or ch in "äöüßÄÖÜ"
+    )
+    return (readable_alnum / total) < 0.35
+
+
 def _ocr_page(page: fitz.Page, dpi: int = 200, lang: str = "deu") -> tuple[str, Optional[str]]:
     """Render a PDF page to an image and run Tesseract OCR. Returns (text, warning)."""
     if not is_tesseract_available():
@@ -52,7 +76,7 @@ def extract_pdf_text(
     max_pages: int = 20,
     use_ocr: bool = True,
     ocr_min_chars: int = 40,
-    max_ocr_pages: int = 15,
+    max_ocr_pages: int = 25,
     keywords: Optional[list[str]] = None,
 ) -> dict:
     """
@@ -90,7 +114,7 @@ def extract_pdf_text(
             raw_text = (page.get_text("text") or "").strip()
             used_ocr = False
 
-            if len(raw_text) < ocr_min_chars and use_ocr:
+            if _is_text_unreadable(raw_text, min_chars=ocr_min_chars) and use_ocr:
                 if ocr_count < max_ocr_pages:
                     ocr_text, warn = _ocr_page(page)
                     ocr_count += 1

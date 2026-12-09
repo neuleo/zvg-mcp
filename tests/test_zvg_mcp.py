@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 
 from src.cron_cache import ZvgCronCache
 from src.documents import (
+    _is_text_unreadable,
     extract_images_from_pdf,
     extract_pdf_text,
     is_tesseract_available,
@@ -91,6 +92,8 @@ def test_parsers():
     assert detail.baujahr == "2001"
     assert detail.wohnflaeche_qm == 132.0
     assert detail.nutzflaeche_qm == 62.0
+    assert detail.portal_search_url.endswith("button=Termine+suchen")
+    assert detail.browser_lookup_hint and "Berlin" in detail.browser_lookup_hint
     assert len(detail.attachments) == 3
     assert [a.category for a in detail.attachments] == ["foto", "expose", "gutachten"]
 
@@ -177,6 +180,11 @@ def test_pdf_text_image_extraction_and_ocr(tmp_path: Path):
         assert 1 in ocr_res["ocr_pages"]
     else:
         assert any("OCR nicht verfügbar" in w for w in ocr_res["warnings"])
+
+    # Verify broken Private-Use-Area (PUA) font encoding detection triggers OCR fallback
+    pua_text = "".join(chr(0xE000 + (i % 40)) for i in range(400)) + " rd. 296.000,00 €"
+    assert _is_text_unreadable(pua_text) is True
+    assert _is_text_unreadable("Gutachten Verkehrswert Einfamilienhaus 296.000,00 EUR Wohnfläche ca. 111 m²") is False
 
 
 def test_cron_cache(tmp_path: Path):

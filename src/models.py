@@ -33,6 +33,8 @@ class ZvgSummary(BaseModel):
     aufgehoben: bool = False
     aufgehoben_text: Optional[str] = None
     detail_url: Optional[str] = None
+    portal_search_url: str = "https://www.zvg-portal.de/index.php?button=Termine+suchen"
+    browser_lookup_hint: Optional[str] = None
     bekanntmachung: Optional[ZvgAttachment] = None
     distance_km: Optional[float] = None
 
@@ -62,6 +64,8 @@ class ZvgDetail(BaseModel):
     gericht_url: Optional[str] = None
     maps_url: Optional[str] = None
     detail_url: str
+    portal_search_url: str = "https://www.zvg-portal.de/index.php?button=Termine+suchen"
+    browser_lookup_hint: Optional[str] = None
     attachments: list[ZvgAttachment] = Field(default_factory=list)
 
 
