@@ -84,10 +84,21 @@ class ZvgPortalClient:
 
     @staticmethod
     def _decode_html(raw: bytes) -> str:
-        try:
-            return raw.decode("utf-8")
-        except UnicodeDecodeError:
-            return raw.decode("cp1252", errors="replace")
+        """Decode UTF-8 pages while tolerating stray cp1252/latin-1 bytes without corrupting valid UTF-8."""
+        out: list[str] = []
+        i = 0
+        n = len(raw)
+        while i < n:
+            try:
+                out.append(raw[i:].decode("utf-8"))
+                break
+            except UnicodeDecodeError as exc:
+                if exc.start > 0:
+                    out.append(raw[i : i + exc.start].decode("utf-8"))
+                bad = raw[i + exc.start : i + exc.end]
+                out.append(bad.decode("cp1252", errors="replace"))
+                i += exc.end
+        return "".join(out)
 
     async def get_courts(self, force_refresh: bool = False) -> dict[str, list[dict[str, str]]]:
         """Fetch and cache the official court lists per Bundesland."""

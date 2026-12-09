@@ -6,6 +6,7 @@ from pathlib import Path
 import pymupdf as fitz
 from PIL import Image, ImageDraw
 
+from src.client import ZvgPortalClient
 from src.cron_cache import ZvgCronCache
 from src.documents import (
     _is_text_unreadable,
@@ -102,6 +103,13 @@ def test_parsers():
         {"ger_id": "F1103", "name": "Charlottenburg"},
         {"ger_id": "F1104", "name": "Kreuzberg"},
     ]
+
+    # Mixed UTF-8 + stray cp1252 byte (0xe4) must keep valid UTF-8 umlauts & m² intact
+    mixed = "Doppelhaushälfte Lüdenbacher Weg 24, Wohnfläche ca. 111 m² (im Jahre 2001 errichtet) ".encode("utf-8") + b"mit fl\xe4che"
+    decoded = ZvgPortalClient._decode_html(mixed)
+    assert "Lüdenbacher" in decoded
+    assert "111 m²" in decoded
+    assert "fläche" in decoded
 
 
 def test_geo_index():

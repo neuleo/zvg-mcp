@@ -343,9 +343,13 @@ def parse_search_results(html: str, land_abk: str) -> tuple[Optional[int], list[
 def _extract_property_heuristics(desc: str) -> tuple[Optional[str], Optional[float], Optional[float], Optional[float]]:
     """Extract baujahr, wohnflaeche_qm, nutzflaeche_qm, grundstuecksflaeche_qm from description."""
     baujahr = None
-    m_bj = re.search(r"Baujahr[:\s]+(?:ca\.|um\s*)?(\d{4}(?:\s*/\s*\d{4})?)", desc, re.I)
+    m_bj = re.search(
+        r"(?:Baujahr[:\s]+(?:ca\.|um\s*)?(\d{4}(?:\s*/\s*\d{4})?))|(?:im\s+Jahr(?:e)?\s+(\d{4})\s+(?:[a-zäöüß]+\s+){0,3}(?:err+ichtet|erbaut|fertiggestellt))",
+        desc,
+        re.I,
+    )
     if m_bj:
-        baujahr = clean_text(m_bj.group(1))
+        baujahr = clean_text(m_bj.group(1) or m_bj.group(2))
 
     def _find_qm(pattern: str) -> Optional[float]:
         m = re.search(pattern, desc, re.I)
