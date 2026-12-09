@@ -1,0 +1,19 @@
+services:
+  zvg-mcp:
+    build: .
+    image: zvg-mcp:latest
+    container_name: zvg-mcp
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    command: ["python", "-m", "src.server", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8086"]
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ZVG_CACHE_DIR=/data/cache
+      # Auf Host-IP oder Docker-Service-Namen setzen, damit Hermes' Visual Tool Bild-URLs abrufen kann:
+      - ZVG_PUBLIC_BASE_URL=http://localhost:8086
+    volumes:
+      - zvg-mcp-data:/data
+
+volumes:
+  zvg-mcp-data:

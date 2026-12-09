@@ -1,0 +1,91 @@
+"""Official zvg-portal.de lookup tables (states, object types, procedure types)."""
+
+BUNDESLAENDER: dict[str, str] = {
+    "bw": "Baden-Württemberg",
+    "by": "Bayern",
+    "be": "Berlin",
+    "br": "Brandenburg",
+    "hb": "Bremen",
+    "hh": "Hamburg",
+    "he": "Hessen",
+    "mv": "Mecklenburg-Vorpommern",
+    "ni": "Niedersachsen",
+    "nw": "Nordrhein-Westfalen",
+    "rp": "Rheinland-Pfalz",
+    "sl": "Saarland",
+    "sn": "Sachsen",
+    "st": "Sachsen-Anhalt",
+    "sh": "Schleswig-Holstein",
+    "th": "Thüringen",
+}
+
+OBJEKTARTEN: dict[str, str] = {
+    "1": "Reihenhaus",
+    "2": "Doppelhaushälfte",
+    "3": "Einfamilienhaus",
+    "19": "Zweifamilienhaus",
+    "4": "Mehrfamilienhaus",
+    "5": "Eigentumswohnung (1 bis 2 Zimmer)",
+    "6": "Eigentumswohnung (3 bis 4 Zimmer)",
+    "7": "Eigentumswohnung (ab 5 Zimmer)",
+    "8": "Gewerbeeinheit (z.B. Laden, Büro)",
+    "13": "Wohn-/Geschäftshaus",
+    "9": "Garage",
+    "10": "Kfz-Stellplatz",
+    "11": "Kfz-Stellplatz (Tiefgarage)",
+    "12": "sonstiges Teileigentum (z.B. Keller, Hobbyraum)",
+    "14": "gewerblich genutztes Grundstück",
+    "15": "Baugrundstück",
+    "16": "unbebautes Grundstück",
+    "17": "land- und forstwirtschaftlich genutztes Grundstück",
+    "18": "Sonstiges",
+}
+
+# Convenient lowercase aliases for agent queries
+OBJEKTART_ALIASES: dict[str, list[str]] = {
+    "reihenhaus": ["1"],
+    "doppelhaushaelfte": ["2"],
+    "doppelhaushälfte": ["2"],
+    "dhh": ["2"],
+    "einfamilienhaus": ["3"],
+    "efh": ["3"],
+    "zweifamilienhaus": ["19"],
+    "zfh": ["19"],
+    "mehrfamilienhaus": ["4"],
+    "mfh": ["4"],
+    "eigentumswohnung": ["5", "6", "7"],
+    "etw": ["5", "6", "7"],
+    "wohnung": ["5", "6", "7"],
+    "gewerbe": ["8", "14"],
+    "gewerbeeinheit": ["8"],
+    "wohn- und geschäftshaus": ["13"],
+    "wgh": ["13"],
+    "garage": ["9"],
+    "stellplatz": ["10", "11"],
+    "tiefgarage": ["11"],
+    "teileigentum": ["12"],
+    "baugrundstueck": ["15"],
+    "baugrundstück": ["15"],
+    "grundstueck": ["14", "15", "16", "17"],
+    "grundstück": ["14", "15", "16", "17"],
+    "haus": ["1", "2", "3", "19", "4", "13"],
+}
+
+VERFAHRENSARTEN: dict[str, str] = {
+    "-1": "Zwangsversteigerung zum Zwecke der Aufhebung der Gemeinschaft",
+    "0": "Versteigerung im Wege der Zwangsvollstreckung",
+    "1": "Zwangsversteigerung auf Antrag des Insolvenzverwalters",
+    "2": "Zwangsversteigerung auf Antrag des Erben",
+    "3": "Zwangsversteigerung von Schiffen, Schiffsbauwerken und Binnenschiffen",
+    "4": "Zwangsversteigerung von Luftfahrzeugen",
+    "5": "Zwangsversteigerung zum Zwecke der Entziehung des Wohnungseigentums",
+    "6": "Zwangsversteigerung von Seekabeln",
+    "7": "Aufgebotsverfahren",
+    "8": "Sonstiges",
+}
+
+ORDER_BY_OPTIONS: dict[str, str] = {
+    "1": "Aktualisierung",
+    "2": "Termin",
+    "3": "Aktenzeichen",
+}
